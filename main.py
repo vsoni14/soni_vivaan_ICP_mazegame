@@ -237,7 +237,7 @@ class Game: #initializing class Game
                 self.screen,
                 button_color,
                 button,
-                border_radius=10
+                border_radius = 10
             )
 
             # Create the PLAY text
@@ -280,6 +280,7 @@ class Game: #initializing class Game
             except:
                 # self.high_score = 0
                 print("high score not read...")
+                
     def new(self):
         self.load_data('level1.txt')
         print(self.map.data)
@@ -348,6 +349,61 @@ class Game: #initializing class Game
         self.draw_text(f"Coins:{self.player.coins}", 24, WHITE, WIDTH/2, HEIGHT/7)
         self.draw_text(f"High Score:{self.high_score}", 24, WHITE, WIDTH/2, HEIGHT/12)
         pg.display.flip()
+
+
+    
+    def draw_progress_bar(self):
+
+        # Set the position and size of the progress bar
+        bar_x = 20
+        bar_y = 20
+        bar_width = 240
+        bar_height = 22
+
+        # The player needs 3 light orbs
+        required_orbs = 3
+
+        # Get the player's collected coins, up to 3
+        collected = min(self.player.coins, required_orbs)
+
+        # Calculate how much of the bar should be filled
+        fill_width = int((collected / required_orbs) * bar_width)
+
+        # Draw the empty background of the bar
+        pg.draw.rect(
+            self.screen,
+            (35, 45, 65),
+            (bar_x, bar_y, bar_width, bar_height),
+            border_radius=8
+        )
+
+    # Draw the filled portion of the bar
+        if fill_width > 0:
+            pg.draw.rect(
+                self.screen,
+                (40, 180, 255),
+                (bar_x, bar_y, fill_width, bar_height),
+                border_radius=8
+            )
+
+    # Draw an outline around the entire bar
+        pg.draw.rect(
+            self.screen,
+            WHITE,
+            (bar_x, bar_y, bar_width, bar_height),
+            2,
+            border_radius=8
+        )
+
+    # Display the number of collected orbs
+        self.draw_text(
+            f"LIGHT ORBS: {collected}/{required_orbs}",
+            18,
+            WHITE,
+            bar_x + bar_width // 2,
+            bar_y + 27
+        )
+
 
 if __name__ == "__main__": #checks if we are in main.py and if we are in main.py, it will initialize Game
     g = Game()
