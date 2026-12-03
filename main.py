@@ -248,8 +248,6 @@ class Game: #initializing class Game
                 play_text,
                 play_text.get_rect(center=button.center)
             )
-
-            # Update the display to show the button
             pg.display.flip()
 
         return False
@@ -282,6 +280,8 @@ class Game: #initializing class Game
                 print("high score not read...")
                 
     def new(self):
+        self.level_complete = False
+        self.exit_rect = None
         self.load_data('level1.txt')
         print(self.map.data)
         self.all_sprites = pg.sprite.Group()
@@ -289,6 +289,12 @@ class Game: #initializing class Game
         self.all_mobs = pg.sprite.Group()
         self.all_coins = pg.sprite.Group()
         self.all_particles = pg.sprite.Group()
+
+        # Store the exit portal location
+        self.exit_rect = None
+
+        # Track whether the level has been completed
+        self.level_complete = False
  
         for row, tiles in enumerate(self.map.data):
             for col, tile in enumerate(tiles):
@@ -298,6 +304,15 @@ class Game: #initializing class Game
                     Mob(self, col, row)
                 if tile == "C":
                     Coin(self, col, row)
+
+
+                if tile == "E":
+                    self.exit_rect = pg.Rect(
+                        col * TILESIZE,
+                        row * TILESIZE,
+                        TILESIZE,
+                        TILESIZE
+                        )
         for row, tiles in enumerate(self.map.data):
             for col, tile in enumerate(tiles):
                 if tile == "P":
@@ -337,8 +352,20 @@ class Game: #initializing class Game
         self.screen.blit(text_surface, text_rect)
 
     def update(self):
+        # Stop updating once the level is completed
+        if self.level_complete:
+            return
+
         self.all_sprites.update() #updates the position of the block based on vx and vy
         self.all_particles.update() # updates the particles and makes sure the particles are generated
+
+        # Check if the player reaches the exit
+        if self.exit_rect and self.player.rect.colliderect(self.exit_rect):
+
+        # Require 3 coins to complete the level
+            if self.player.coins >= 3:
+                self.level_complete = True
+
 
     
     def draw_progress_bar(self):
@@ -401,6 +428,9 @@ class Game: #initializing class Game
         self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, WHITE, WIDTH/2, HEIGHT/4)
         self.draw_text(f"Coins:{self.player.coins}", 24, WHITE, WIDTH/2, HEIGHT/7)
         self.draw_text(f"High Score:{self.high_score}", 24, WHITE, WIDTH/2, HEIGHT/12)
+        if self.level_complete:
+            self.draw_text("LEVEL COMPLETE!", 50, WHITE, WIDTH // 2 - 180, HEIGHT // 2)
+
         pg.display.flip()
 
 

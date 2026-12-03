@@ -10,28 +10,31 @@ vec = pg.math.Vector2
 def collide_hit_rect(one, two):
     return one.hit_rect.colliderect(two.rect)
  
+
 def collide_with_walls(sprite, group, dir):
-    #check for x collision
-    if dir == 'x':
-        #checking to see if we've collided with hitrects
-        hits = pg.sprite.spritecollide(sprite, group, False, collide_hit_rect)
-        if hits:
-            # this line checks to se if we're to the left of the wall
-            if hits[0].rect.centerx > sprite.hit_rect.centerx: #checks if we're to the left of the wall/object
-                sprite.pos.x = hits[0].rect.left - sprite.hit_rect.width / 2 #reposition the player (sprite) to left side of wall/object
-            if hits[0].rect.centerx < sprite.hit_rect.centerx: #checks if we're to the right of the wall/object
-                sprite.pos.x = hits[0].rect.right + sprite.hit_rect.width / 2 #reposition player (sprite) to right side of wall/object
+    hits = [wall for wall in group if sprite.hit_rect.colliderect(wall.rect)]
+
+    if hits:
+        if dir == 'x':
+            if hits[0].rect.centerx > sprite.hit_rect.centerx:
+                sprite.pos.x = hits[0].rect.left - sprite.hit_rect.width / 2
+            if hits[0].rect.centerx < sprite.hit_rect.centerx:
+                sprite.pos.x = hits[0].rect.right + sprite.hit_rect.width / 2
             sprite.vel.x = 0
             sprite.hit_rect.centerx = sprite.pos.x
-    if dir == 'y':
-        hits = pg.sprite.spritecollide(sprite, group, False, collide_hit_rect)
-        if hits:
-            if hits[0].rect.centery > sprite.hit_rect.centery: # checks to see if we are above the wall
+
+        if dir == 'y':
+            if hits[0].rect.centery > sprite.hit_rect.centery:
                 sprite.pos.y = hits[0].rect.top - sprite.hit_rect.height / 2
-            if hits[0].rect.centery < sprite.hit_rect.centery: # checks to see if we are bellow the wall
-                sprite.pos.y = hits[0].rect.bottom + sprite.hit_rect.height / 2 
+            if hits[0].rect.centery < sprite.hit_rect.centery:
+                sprite.pos.y = hits[0].rect.bottom + sprite.hit_rect.height / 2
             sprite.vel.y = 0
             sprite.hit_rect.centery = sprite.pos.y
+
+        return True
+
+    return False
+
  
 class Player(Sprite): #creates class Player
     def __init__(self, game, x, y): #method that initializes Sprite, only runs once
@@ -58,29 +61,33 @@ class Player(Sprite): #creates class Player
         self.jumping = False
         self.cofric = -0.1
         self.last_jump_time = 0
-        self.jump_cooldown = 1000  # Cooldown in milliseconds
+        self.last_jump_time = -150
+        self.jump_cooldown = 150  # Cooldown in milliseconds
         print('player instantiated')
         print(self.pos)
 
     def get_keys(self):
-        self.dir = "none"
+        # self.dir = "none"
         keys = pg.key.get_pressed()
+        self.acc.x = 0
         if keys[pg.K_LEFT] or keys[pg.K_a]: #checks if left arrow or "a" key is pressed
             # self.vel.x = -PLAYER_SPEED #makes player_speed negative on the x axis
             self.acc.x = -PLAYER_ACC
+            print("MOVEMENT KEY DETECTED")
             #self.vx = -PLAYER_SPEED 
         if keys[pg.K_RIGHT] or keys[pg.K_d]: #checks if right arrow or "d" key is pressed
             # self.vel.x = PLAYER_SPEED #makes player_speed positive on x_axis
             self.acc.x = PLAYER_ACC
+            print("MOVEMENT KEY DETECTED")
             #self.vx = PLAYER_SPEED #
-        if keys[pg.K_UP] or keys[pg.K_w]: #checks if up arrow or "w" key is pressed
-            # self.vel.y = -PLAYER_SPEED 
-            self.acc.y = -PLAYER_ACC
-            #self.vy = -PLAYER_SPEED #makes player_speed negative on y_axis since top left is (0,0)
-        if keys[pg.K_DOWN] or keys[pg.K_s]: #checks if down arrow or "s" key is pressed
-            # self.vel.y = PLAYER_SPEED
-            self.acc.y = PLAYER_ACC
-            #self.vy = PLAYER_SPEED #makes player_speed positive on y_axis
+        # if keys[pg.K_UP] or keys[pg.K_w]: #checks if up arrow or "w" key is pressed
+        #     # self.vel.y = -PLAYER_SPEED 
+        #     self.acc.y = -PLAYER_ACC
+        #     #self.vy = -PLAYER_SPEED #makes player_speed negative on y_axis since top left is (0,0)
+        # if keys[pg.K_DOWN] or keys[pg.K_s]: #checks if down arrow or "s" key is pressed
+        #     # self.vel.y = PLAYER_SPEED
+        #     self.acc.y = PLAYER_ACC
+        #     #self.vy = PLAYER_SPEED #makes player_speed positive on y_axis
 
         # if self.vel.x != 0 and self.vel.y != 0:
         #     self.vel *= 0.7071
@@ -142,25 +149,31 @@ class Player(Sprite): #creates class Player
         self.acc = vec(0,PLAYER_GRAV)
         self.get_keys()
         self.acc.x += self.vel.x * PLAYER_FRIC
-        self.acc.y += self.vel.y * PLAYER_FRIC
+        # self.acc.y += self.vel.y * PLAYER_FRIC
         self.vel += self.acc
+        if self.vel.y > 18:
+            self.vel.y = 18
         if abs(self.vel.x) < 0.1:
             self.vel.x = 0
         if abs(self.vel.y) < 0.1:
             self.vel.y = 0
         # self.rect.center = self.pos
         self.pos += self.vel + 0.5 * self.acc
+        if self.acc.x != 0:
+            print("BEFORE COLLISION:", self.pos.x)
         # self.pos += self.vel * self.game.dt + 0.5 * self.acc
         # self.pos += self.vel * self.game.dt
         hits = pg.sprite.spritecollide(self, self.game.all_coins, True)
         if hits:
-            for i in range(10000):
+            for i in range(8):
                 p = Particle(self.game, hits[0].pos.x, hits[0].pos.y)
             self.coins += 1
             self.game.pickup_snd.play()
             self.game.score += 1
         self.hit_rect.centerx = self.pos.x
         collide_with_walls(self, self.game.all_walls, 'x')
+        if self.acc.x != 0:
+            print("AFTER COLLISION:", self.pos.x)
         self.hit_rect.centery = self.pos.y
         if collide_with_walls(self, self.game.all_walls, 'y'):
             self.jumping = False
