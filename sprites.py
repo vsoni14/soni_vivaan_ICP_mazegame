@@ -63,8 +63,11 @@ class Player(Sprite): #creates class Player
         self.last_jump_time = 0
         self.last_jump_time = -150
         self.jump_cooldown = 150  # Cooldown in milliseconds
+        self.pos = vec(x*TILESIZE,y*TILESIZE)
+        self.spawn_pos = self.pos.copy()
         print('player instantiated')
         print(self.pos)
+
 
     def get_keys(self):
         # self.dir = "none"
@@ -73,12 +76,12 @@ class Player(Sprite): #creates class Player
         if keys[pg.K_LEFT] or keys[pg.K_a]: #checks if left arrow or "a" key is pressed
             # self.vel.x = -PLAYER_SPEED #makes player_speed negative on the x axis
             self.acc.x = -PLAYER_ACC
-            print("MOVEMENT KEY DETECTED")
+
             #self.vx = -PLAYER_SPEED 
         if keys[pg.K_RIGHT] or keys[pg.K_d]: #checks if right arrow or "d" key is pressed
             # self.vel.x = PLAYER_SPEED #makes player_speed positive on x_axis
             self.acc.x = PLAYER_ACC
-            print("MOVEMENT KEY DETECTED")
+
             #self.vx = PLAYER_SPEED #
         # if keys[pg.K_UP] or keys[pg.K_w]: #checks if up arrow or "w" key is pressed
         #     # self.vel.y = -PLAYER_SPEED 
@@ -136,6 +139,14 @@ class Player(Sprite): #creates class Player
         # Record the time of this jump
         self.last_jump_time = now
 
+    def respawn(self):
+        self.pos = self.spawn_pos.copy()
+        self.vel = vec(0, 0)
+        self.acc = vec(0, 0)
+        self.jumping = False
+
+        self.hit_rect.center = self.pos
+        self.rect.center = self.hit_rect.center
 
     def is_jumping(self):
         if self.vel.y > 0:
@@ -159,8 +170,6 @@ class Player(Sprite): #creates class Player
             self.vel.y = 0
         # self.rect.center = self.pos
         self.pos += self.vel + 0.5 * self.acc
-        if self.acc.x != 0:
-            print("BEFORE COLLISION:", self.pos.x)
         # self.pos += self.vel * self.game.dt + 0.5 * self.acc
         # self.pos += self.vel * self.game.dt
         hits = pg.sprite.spritecollide(self, self.game.all_coins, True)
@@ -172,8 +181,6 @@ class Player(Sprite): #creates class Player
             self.game.score += 1
         self.hit_rect.centerx = self.pos.x
         collide_with_walls(self, self.game.all_walls, 'x')
-        if self.acc.x != 0:
-            print("AFTER COLLISION:", self.pos.x)
         self.hit_rect.centery = self.pos.y
         if collide_with_walls(self, self.game.all_walls, 'y'):
             self.jumping = False

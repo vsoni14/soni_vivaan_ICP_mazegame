@@ -342,6 +342,8 @@ class Game: #initializing class Game
             elif event.type == pg.KEYDOWN:
                 if event.key == pg.K_w:
                     self.player.jump()
+                if event.key == pg.K_r and self.level_complete == False:
+                    self.player.respawn()
 
     def draw_text(self, text, size, color, x, y):
         font_name = pg.font.match_font('arial')
