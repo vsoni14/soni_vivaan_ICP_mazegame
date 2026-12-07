@@ -59,6 +59,9 @@ class Player(Sprite): #creates class Player
         self.dir = "none"
         self.coins = 0
         self.jumping = False
+        self.wall_sliding = False
+        self.wall_jump_ready = True
+        self.move_input = 0 
         self.cofric = -0.1
         self.last_jump_time = 0
         self.last_jump_time = -150
@@ -120,27 +123,55 @@ class Player(Sprite): #creates class Player
         self.run_frames = [self.spritesheet.get_image(0, 0, TILESIZE, TILESIZE),
                            self.spritesheet.get_image(TILESIZE, 0, TILESIZE, TILESIZE)]
 
+    
     def jump(self):
-        now = pg.time.get_ticks()
 
-        # Prevent another jump within 120 milliseconds
-        if now - self.last_jump_time < self.jump_cooldown:
-            return
+        # Make a small rectangle underneath the player to check for the floor
+        ground_check = self.hit_rect.copy()
+        ground_check.y += 2
 
-        
-        # jump only if standing on a platform
-        self.rect.y += 2
-        hits = pg.sprite.spritecollide(self, self.game.all_walls, False)
-        self.rect.y -= 2
-        if hits and not self.jumping:
-            # self.game.jump_sound.play()
-            self.jumping = True
+        # Check if the player is touching any platform
+        grounded = any(ground_check.colliderect(wall.rect)
+                       for wall in self.game.all_walls)
+
+        # Make a small rectangle on the player's left side
+        left_check = self.hit_rect.copy()
+        left_check.width = 3
+        left_check.right = self.hit_rect.left + 1
+
+        # Make a small rectangle on the player's right side
+        right_check = self.hit_rect.copy()
+        right_check.width = 3
+        right_check.left = self.hit_rect.right - 1
+
+        # Check if there is a wall touching either side
+        left_wall = any(left_check.colliderect(wall.rect)
+                        for wall in self.game.all_walls)
+
+        right_wall = any(right_check.colliderect(wall.rect)
+                         for wall in self.game.all_walls)
+
+        # Normal jump: only allowed when standing on a platform
+        if grounded and not self.jumping:
             self.vel.y = -PLAYER_JUMP
-        self.vel.y = -PLAYER_JUMP
-        self.jumping = True
+            self.jumping = True
 
-        # Record the time of this jump
-        self.last_jump_time = now
+        # Wall jump: only allowed when touching a wall
+        elif (left_wall or right_wall) and self.wall_jump_ready:
+
+            # Give the player upward velocity
+            self.vel.y = -PLAYER_JUMP
+
+            # Push the player away from whichever wall they're touching
+            if left_wall:
+                self.vel.x = 8
+            else:
+                self.vel.x = -8
+
+            # Mark that the player has jumped
+            self.jumping = True
+            self.wall_jump_ready = False
+
 
     def respawn(self):
         self.pos = self.spawn_pos.copy()
@@ -187,21 +218,26 @@ class Player(Sprite): #creates class Player
         self.hit_rect.centery = self.pos.y
 
         # Check if the player is sliding against a wall
+        # this line assumes that the player is not sliding (For now)
         self.wall_sliding = False
 
-        if self.vel.y > 0 and self.move_input != 0:
+        if self.vel.y > 0 and self.move_input != 0: # only check for a wall if the player is falling and pressing a direction
             wall_check = self.hit_rect.copy()
             wall_check.width = 4
 
+            # Check the left side
             if self.move_input < 0:
                 wall_check.right = self.hit_rect.left + 2
+
+            # else check the right side
             else:
                 wall_check.left = self.hit_rect.right - 2
 
+            # goes through all the walls in the level
             for wall in self.game.all_walls:
-                if wall_check.colliderect(wall.rect):
+                if wall_check.colliderect(wall.rect): # if hitbox touching wall start the sliding mechanic
                     self.wall_sliding = True
-                    self.vel.y = min(self.vel.y, 4)
+                    self.vel.y = min(self.vel.y, 2) # limit faling speed
                     break
 
         if collide_with_walls(self, self.game.all_walls, 'y'):
