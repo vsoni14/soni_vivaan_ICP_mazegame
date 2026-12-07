@@ -73,14 +73,17 @@ class Player(Sprite): #creates class Player
         # self.dir = "none"
         keys = pg.key.get_pressed()
         self.acc.x = 0
+        self.move_input = 0 # default you (human) player is not pressing anything
         if keys[pg.K_LEFT] or keys[pg.K_a]: #checks if left arrow or "a" key is pressed
             # self.vel.x = -PLAYER_SPEED #makes player_speed negative on the x axis
             self.acc.x = -PLAYER_ACC
+            self.move_input = -1 # means you (human) player is pressing left
 
             #self.vx = -PLAYER_SPEED 
         if keys[pg.K_RIGHT] or keys[pg.K_d]: #checks if right arrow or "d" key is pressed
             # self.vel.x = PLAYER_SPEED #makes player_speed positive on x_axis
             self.acc.x = PLAYER_ACC
+            self.move_input = -1 # means you (human) player is pressing right
 
             #self.vx = PLAYER_SPEED #
         # if keys[pg.K_UP] or keys[pg.K_w]: #checks if up arrow or "w" key is pressed
@@ -182,8 +185,28 @@ class Player(Sprite): #creates class Player
         self.hit_rect.centerx = self.pos.x
         collide_with_walls(self, self.game.all_walls, 'x')
         self.hit_rect.centery = self.pos.y
+
+        # Check if the player is sliding against a wall
+        self.wall_sliding = False
+
+        if self.vel.y > 0 and self.move_input != 0:
+            wall_check = self.hit_rect.copy()
+            wall_check.width = 4
+
+            if self.move_input < 0:
+                wall_check.right = self.hit_rect.left + 2
+            else:
+                wall_check.left = self.hit_rect.right - 2
+
+            for wall in self.game.all_walls:
+                if wall_check.colliderect(wall.rect):
+                    self.wall_sliding = True
+                    self.vel.y = min(self.vel.y, 4)
+                    break
+
         if collide_with_walls(self, self.game.all_walls, 'y'):
             self.jumping = False
+
         self.rect.center = self.hit_rect.center
 
  
