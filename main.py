@@ -304,8 +304,6 @@ class Game: #initializing class Game
                     Mob(self, col, row)
                 if tile == "C":
                     Coin(self, col, row)
-
-
                 if tile == "E":
                     self.exit_rect = pg.Rect(
                         col * TILESIZE,
@@ -313,6 +311,9 @@ class Game: #initializing class Game
                         TILESIZE,
                         TILESIZE
                         )
+            
+        # Start the camera at the top-left of the map
+        self.camera = pg.Vector2(0, 0)
         for row, tiles in enumerate(self.map.data):
             for col, tile in enumerate(tiles):
                 if tile == "P":
@@ -360,6 +361,14 @@ class Game: #initializing class Game
 
         self.all_sprites.update() #updates the position of the block based on vx and vy
         self.all_particles.update() # updates the particles and makes sure the particles are generated
+
+        # Follow the player as they move around the larger map
+        self.camera.x = self.player.rect.centerx - WIDTH // 2
+        self.camera.y = self.player.rect.centery - HEIGHT // 2
+
+        # Keep the camera inside the map boundaries
+        self.camera.x = max(0, min(self.camera.x, self.map.width - WIDTH))
+        self.camera.y = max(0, min(self.camera.y, self.map.height - HEIGHT))
 
         # Check if the player reaches the exit
         if self.exit_rect and self.player.rect.colliderect(self.exit_rect):
@@ -424,8 +433,15 @@ class Game: #initializing class Game
     def draw(self):
         # this order matters: the first things are on the bottom are the first to be drawn
         self.screen.fill(BGCOLOR) #tells the code which color to fill the background
-        self.all_sprites.draw(self.screen) #everything will be drawn on the screen
-        self.all_particles.draw(self.screen)
+
+        # Draw every sprite using the camera's offset
+        for sprite in self.all_sprites:
+            screen_position = sprite.rect.move(
+                -int(self.camera.x),
+                -int(self.camera.y)
+            )
+            self.screen.blit(sprite.image, screen_position)
+            
         self.draw_progress_bar()
         self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, WHITE, WIDTH/2, HEIGHT/4)
         self.draw_text(f"Coins:{self.player.coins}", 24, WHITE, WIDTH/2, HEIGHT/7)

@@ -3,16 +3,34 @@ from settings import *
 from math import floor
 
 class Map:
+    
     def __init__(self, filename):
-        self.data = []
+        # Read the existing map from level1.txt
         with open(filename, 'rt') as f:
-            for line in f:
-                self.data.append(line.strip())
+            rows = [line.strip() for line in f if line.strip()]
 
-        self.tilewidth = len(self.data[0])
-        self.tileheight = len(self.data)
+        # Don't allow a map that is already too large
+        if len(rows) > 64:
+            raise ValueError("Your map has more than 64 rows!")
+
+        # Check that no individual row is wider than 64 tiles
+        for row_num, row in enumerate(rows, start=1):
+            if len(row) > 64:
+                raise ValueError(f"Row {row_num} has {len(row)} characters. Maximum is 64.")
+
+        # Add empty spaces to the right of shorter rows
+        self.data = [row.ljust(64, '.') for row in rows]
+
+        # Add empty rows to the bottom until we reach 64
+        while len(self.data) < 64:
+            self.data.append("." * 64)
+
+        # Calculate the map's pixel dimensions
+        self.tilewidth = 64
+        self.tileheight = 64
         self.width = self.tilewidth * TILESIZE
-        self.height = self.tileheight * TILESIZE  
+        self.height = self.tileheight * TILESIZE
+
 
 class Spritesheet:
     def __init__(self, filename):
