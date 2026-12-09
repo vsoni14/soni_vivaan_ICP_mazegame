@@ -182,6 +182,20 @@ class Player(Sprite): #creates class Player
         self.hit_rect.center = self.pos
         self.rect.center = self.hit_rect.center
 
+
+
+    def break_block(self):
+        # Give the player a little extra reach around their body
+        reach = self.rect.inflate(16, 16)
+
+        # Look through the breakable blocks
+        for block in self.game.all_breakable.sprites():
+            if reach.colliderect(block.rect):
+                block.kill()  # Remove the block from the game
+                print("Block broken!")
+                return
+
+    
     def is_jumping(self):
         if self.vel.y > 0:
             hits = pg.sprite.spritecollide(self, self.game.all_walls, False)
@@ -271,6 +285,29 @@ class Wall(Sprite):
         self.wall_image.set_colorkey(BLACK)
 
 
+
+
+class BreakableWall(Wall):
+    def __init__(self, game, x, y):
+        # Set up the normal wall properties first
+        super().__init__(game, x, y)
+
+        # Track this block separately
+        game.all_breakable.add(self)
+
+        self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png")) # finds the spritesheet
+        self.image = self.spritesheet.get_image(0,0, TILESIZE, TILESIZE)
+        self.image.set_colorkey(BLACK) # the background black
+        self.load_images() # loading images
+        self.image = self.wall_image.copy()
+        self.rect = self.image.get_rect() #draws rectangle for character
+
+    def load_images(self):
+        # Load the one wall image from the spritesheet
+        self.wall_image = self.spritesheet.get_image(
+            TILESIZE * 7, 0, TILESIZE, TILESIZE
+        )
+        self.wall_image.set_colorkey(BLACK)
         
 class Coin(Sprite):
     def __init__(self, game, x, y):

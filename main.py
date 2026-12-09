@@ -289,6 +289,8 @@ class Game: #initializing class Game
         self.all_mobs = pg.sprite.Group()
         self.all_coins = pg.sprite.Group()
         self.all_particles = pg.sprite.Group()
+        self.all_breakable = pg.sprite.Group()  # Tracks blocks the player can break
+
 
         # Store the exit portal location
         self.exit_rect = None
@@ -311,6 +313,9 @@ class Game: #initializing class Game
                         TILESIZE,
                         TILESIZE
                         )
+
+                if tile == "B":
+                    BreakableWall(self, col, row)  # Create a breakable block
             
         # Start the camera at the top-left of the map
         self.camera = pg.Vector2(0, 0)
@@ -345,6 +350,16 @@ class Game: #initializing class Game
                     self.player.jump()
                 if event.key == pg.K_r and self.level_complete == False:
                     self.player.respawn()
+
+            elif event.type == pg.KEYDOWN:
+                if event.key == pg.K_w:
+                    self.player.jump()
+
+                if event.key == pg.K_r and self.level_complete == False:
+                    self.player.respawn()
+
+                if event.key == pg.K_e:
+                    self.player.break_block()  # Try to break a nearby block
 
     def draw_text(self, text, size, color, x, y):
         font_name = pg.font.match_font('arial')
@@ -441,7 +456,7 @@ class Game: #initializing class Game
                 -int(self.camera.y)
             )
             self.screen.blit(sprite.image, screen_position)
-            
+
         self.draw_progress_bar()
         self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, WHITE, WIDTH/2, HEIGHT/4)
         self.draw_text(f"Coins:{self.player.coins}", 24, WHITE, WIDTH/2, HEIGHT/7)
