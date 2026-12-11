@@ -1,4 +1,4 @@
-# This file was made by Vivaan Soni
+# This file was made by Vivaan Soni:
 '''
 Why are we making game a class?
 Why is it capitalized?
@@ -48,6 +48,23 @@ class Game: #initializing class Game
         self.clock = pg.time.Clock()
         self.high_score = 0
         self.score = 0
+
+        # Keep track of which level the player is on
+        self.current_level = 1
+
+        # List all the maps in the order they should load
+        self.level_files = [
+            "level1.txt",
+            "level2.txt",
+            "level3.txt"
+        ]
+
+        # Check whether the player has beaten every level
+        self.game_finished = False
+
+        # Store when a level was completed
+        self.level_complete_time = 0
+
 
     def draw_light_rays(self, t):
 # Set the center point where all the light rays begin
@@ -282,7 +299,8 @@ class Game: #initializing class Game
     def new(self):
         self.level_complete = False
         self.exit_rect = None
-        self.load_data('level1.txt')
+        # Load the map for the current level
+        self.load_data(self.level_files[self.current_level - 1])
         print(self.map.data)
         self.all_sprites = pg.sprite.Group()
         self.all_walls = pg.sprite.Group()
@@ -370,9 +388,29 @@ class Game: #initializing class Game
         self.screen.blit(text_surface, text_rect)
 
     def update(self):
-        # Stop updating once the level is completed
-        if self.level_complete:
+
+        # Stop normal gameplay while the completion message is showing
+        if self.game_finished:
             return
+
+        if self.level_complete:
+
+            # Wait 1.5 seconds before loading the next level
+            if pg.time.get_ticks() - self.level_complete_time >= 1500:
+
+                # Move to the next level
+                self.current_level += 1
+
+                # Check if another level exists
+                if self.current_level <= len(self.level_files):
+                    self.new()  # Load the next map
+
+                else:
+                    # The player has completed every level
+                    self.game_finished = True
+
+            return
+
 
         self.all_sprites.update() #updates the position of the block based on vx and vy
         self.all_particles.update() # updates the particles and makes sure the particles are generated
@@ -391,6 +429,9 @@ class Game: #initializing class Game
         # Require 3 coins to complete the level
             if self.player.coins >= 3:
                 self.level_complete = True
+
+                # Start the 1.5 second completion countdown
+                self.level_complete_time = pg.time.get_ticks()
 
 
     
@@ -461,8 +502,35 @@ class Game: #initializing class Game
         self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, WHITE, WIDTH/2, HEIGHT/4)
         self.draw_text(f"Coins:{self.player.coins}", 24, WHITE, WIDTH/2, HEIGHT/7)
         self.draw_text(f"High Score:{self.high_score}", 24, WHITE, WIDTH/2, HEIGHT/12)
-        if self.level_complete:
-            self.draw_text("LEVEL COMPLETE!", 50, WHITE, WIDTH // 2 - 180, HEIGHT // 2)
+
+        # Show the final victory message after the last level
+        if self.game_finished:
+            self.draw_text(
+                "YOU BEAT SHADOW RUNNER!",
+                40,
+                WHITE,
+                WIDTH // 2,
+                HEIGHT // 2
+            )
+
+        # Show a short message between levels
+        elif self.level_complete:
+            self.draw_text(
+                f"LEVEL {self.current_level} COMPLETE!",
+                45,
+                WHITE,
+                WIDTH // 2,
+                HEIGHT // 2
+            )
+
+            self.draw_text(
+                "Loading next level...",
+                25,
+                WHITE,
+                WIDTH // 2,
+                HEIGHT // 2 + 60
+            )
+
 
         pg.display.flip()
 
