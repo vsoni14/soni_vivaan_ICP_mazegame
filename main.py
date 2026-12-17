@@ -148,6 +148,32 @@ class Game: #initializing class Game
             (110, 180, 220)
         )
 
+
+        # Create a font for the controls
+        controls_font = pg.font.SysFont("arial", 19, bold=True)
+
+        # List the controls that are currently supported
+        controls = [
+            "A / D or ARROW KEYS  -  MOVE",
+            "W  -  JUMP / WALL JUMP",
+            "E  -  BREAK NEARBY BLOCKS",
+            "R  -  RESPAWN AT START"
+        ]
+
+        # Draw each control underneath the subtitle
+        for i, control in enumerate(controls):
+            control_text = controls_font.render(
+                control,
+                True,
+                (180, 205, 230)
+            )
+
+            self.screen.blit(
+                control_text,
+                control_text.get_rect(center=(WIDTH // 2, 205 + i * 34))
+            )
+
+
         # Position the subtitle underneath the title
         self.screen.blit(
             subtitle,
@@ -334,6 +360,9 @@ class Game: #initializing class Game
 
                 if tile == "B":
                     BreakableWall(self, col, row)  # Create a breakable block
+
+                elif tile == 'E':
+                    Exit(self, col, row)
             
         # Start the camera at the top-left of the map
         self.camera = pg.Vector2(0, 0)
@@ -364,20 +393,18 @@ class Game: #initializing class Game
                     self.playing = False
                 self.running = False
             elif event.type == pg.KEYDOWN:
-                if event.key == pg.K_w:
-                    self.player.jump()
-                if event.key == pg.K_r and self.level_complete == False:
-                    self.player.respawn()
-
-            elif event.type == pg.KEYDOWN:
+                # Jump when W is pressed
                 if event.key == pg.K_w:
                     self.player.jump()
 
+            # Respawn when R is pressed
                 if event.key == pg.K_r and self.level_complete == False:
                     self.player.respawn()
 
+    # Break a nearby block when E is pressed
                 if event.key == pg.K_e:
-                    self.player.break_block()  # Try to break a nearby block
+                    self.player.break_block()
+
 
     def draw_text(self, text, size, color, x, y):
         font_name = pg.font.match_font('arial')
@@ -414,6 +441,17 @@ class Game: #initializing class Game
 
         self.all_sprites.update() #updates the position of the block based on vx and vy
         self.all_particles.update() # updates the particles and makes sure the particles are generated
+
+        # Check if the player has collided with a mob
+        if pg.sprite.spritecollideany(self.player, self.all_mobs):
+
+            print("Player hit a mob! Restarting level...")
+
+            # Reload the current level
+            self.new()
+
+            # Stop this update so the old level isn't processed further
+            return
 
         # Follow the player as they move around the larger map
         self.camera.x = self.player.rect.centerx - WIDTH // 2

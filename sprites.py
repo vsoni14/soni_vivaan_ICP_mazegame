@@ -118,10 +118,10 @@ class Player(Sprite): #creates class Player
 
     def load_images(self):
         self.idle_frames = [self.spritesheet.get_image(0,0,TILESIZE, TILESIZE), # taling the frames starting at the top left
-                            self.spritesheet.get_image(TILESIZE,0,TILESIZE, TILESIZE), # after 1 tilesize which is the length of the frame
+                            self.spritesheet.get_image(0,0,TILESIZE, TILESIZE), # after 1 tilesize which is the length of the frame
                             ]
-        self.run_frames = [self.spritesheet.get_image(0, 0, TILESIZE, TILESIZE),
-                           self.spritesheet.get_image(TILESIZE, 0, TILESIZE, TILESIZE)]
+        self.run_frames = [self.spritesheet.get_image(64, 0, TILESIZE, TILESIZE),
+                           self.spritesheet.get_image(64, 0, TILESIZE, TILESIZE)]
 
     
     def jump(self):
@@ -305,7 +305,7 @@ class BreakableWall(Wall):
     def load_images(self):
         # Load the one wall image from the spritesheet
         self.wall_image = self.spritesheet.get_image(
-            TILESIZE * 7, 0, TILESIZE, TILESIZE
+            TILESIZE * 14, 0, TILESIZE, TILESIZE
         )
         self.wall_image.set_colorkey(BLACK)
         
@@ -333,8 +333,8 @@ class Coin(Sprite):
         print(self.rect.x)
         print(self.rect.y)
     def load_images(self):
-                self.idle_frames = [self.spritesheet.get_image(TILESIZE * 4,0,TILESIZE, TILESIZE),
-                                    self.spritesheet.get_image(TILESIZE * 5,0,TILESIZE, TILESIZE)
+                self.idle_frames = [self.spritesheet.get_image(TILESIZE * 8,0,TILESIZE, TILESIZE),
+                                    self.spritesheet.get_image(TILESIZE * 10,0,TILESIZE, TILESIZE)
                                     ]
     def animate(self):
             # use the time element to get now
@@ -379,11 +379,11 @@ class Mob(Sprite):
         
 
     def load_images(self):
-            self.idle_frames = [self.spritesheet.get_image(64,0,TILESIZE, TILESIZE),
-                                self.spritesheet.get_image(96,0,TILESIZE, TILESIZE)
+            self.idle_frames = [self.spritesheet.get_image(128,0,TILESIZE, TILESIZE),
+                                self.spritesheet.get_image(192,0,TILESIZE, TILESIZE)
                                 ]
-            self.run_frames = [self.spritesheet.get_image(64,0,TILESIZE, TILESIZE),
-                                self.spritesheet.get_image(96,0,TILESIZE, TILESIZE)
+            self.run_frames = [self.spritesheet.get_image(128,0,TILESIZE, TILESIZE),
+                                self.spritesheet.get_image(192,0,TILESIZE, TILESIZE)
                                 ]    
     def animate(self):
             now = pg.time.get_ticks()
@@ -452,3 +452,65 @@ class Particle(Sprite):
     # def load_images(self):
     #             self.idle_frames = [self.spritesheet.get_image(TILESIZE * 4,0,TILESIZE, TILESIZE)]
     
+
+
+
+class Exit(Sprite):
+    def __init__(self, game, x, y):
+        # Add the exit to the sprite groups
+        self.groups = game.all_sprites
+        Sprite.__init__(self, self.groups)
+        self.game = game
+
+        # Load the spritesheet
+        self.spritesheet = Spritesheet(
+            path.join(self.game.img_dir, "sprite_sheet.png")
+        )
+
+        # Load the exit animation frames
+        self.load_images()
+
+        # Get the first image from the spritesheet
+        self.image = self.spritesheet.get_image(
+            0, 0, TILESIZE, TILESIZE
+        )
+
+        self.rect = self.image.get_rect()
+        self.image.set_colorkey(BLACK)
+
+        # Set the exit's position using the map coordinates
+        self.pos = vec(x * TILESIZE, y * TILESIZE)
+        self.rect.x = self.pos.x
+        self.rect.y = self.pos.y
+
+        # Set up the animation
+        self.last_update = 0
+        self.current_frame = 0
+
+    def load_images(self):
+        # Load the two exit animation frames
+        self.idle_frames = [
+            self.spritesheet.get_image(0, 64, TILESIZE, TILESIZE),
+            self.spritesheet.get_image(0, 64, TILESIZE, TILESIZE)
+        ]
+
+    def animate(self):
+        now = pg.time.get_ticks()
+
+        # Switch between the exit images every 350 milliseconds
+        if now - self.last_update > 350:
+            self.last_update = now
+            self.current_frame = (
+                self.current_frame + 1
+            ) % len(self.idle_frames)
+
+            bottom = self.rect.bottom
+            self.image = self.idle_frames[self.current_frame]
+            self.image.set_colorkey(BLACK)
+            self.rect = self.image.get_rect()
+            self.rect.bottom = bottom
+
+    def update(self):
+        self.animate()
+        self.rect.x = self.pos.x
+        self.rect.y = self.pos.y
