@@ -87,7 +87,7 @@ class Player(Sprite): #creates class Player
         if keys[pg.K_RIGHT] or keys[pg.K_d]: #checks if right arrow or "d" key is pressed
             # self.vel.x = PLAYER_SPEED #makes player_speed positive on x_axis
             self.acc.x = PLAYER_ACC
-            self.move_input = -1 # means you (human) player is pressing right
+            self.move_input = 1 # means you (human) player is pressing right
 
             #self.vx = PLAYER_SPEED #
         # if keys[pg.K_UP] or keys[pg.K_w]: #checks if up arrow or "w" key is pressed
@@ -185,16 +185,29 @@ class Player(Sprite): #creates class Player
 
 
 
+
+
+
+    
     def break_block(self):
-        # Give the player a little extra reach around their body
+        # Give the player some extra reach around their body
         reach = self.rect.inflate(16, 16)
 
         # Look through the breakable blocks
         for block in self.game.all_breakable.sprites():
             if reach.colliderect(block.rect):
-                block.kill()  # Remove the block from the game
-                print("Block broken!")
+
+                # Save the block's position before removing it
+                block_x = block.rect.centerx
+                block_y = block.rect.top
+
+                # Create the floating message at the block's position
+                FloatingText(self.game, block_x, block_y)
+
+                # Remove the block from the game
+                block.kill()
                 return
+
 
     
     def is_jumping(self):
@@ -260,7 +273,38 @@ class Player(Sprite): #creates class Player
 
         self.rect.center = self.hit_rect.center
 
- 
+
+
+class FloatingText(Sprite):
+    def __init__(self, game, x, y):
+        # Add the message to the main sprite group
+        self.groups = game.all_sprites
+        Sprite.__init__(self, self.groups)
+
+        self.game = game
+
+        # Create the text image
+        font = pg.font.SysFont("arial", 20, bold=True)
+        self.image = font.render("BLOCK BROKEN!", True, (255, 220, 80))
+
+        # Place the message where the block used to be
+        self.rect = self.image.get_rect()
+        self.rect.center = (x, y)
+
+        # Remember when the message appeared
+        self.spawn_time = pg.time.get_ticks()
+
+    def update(self):
+        # Make the message float upward
+        self.rect.y -= 1
+
+        # Remove it after one second
+        if pg.time.get_ticks() - self.spawn_time > 1000:
+            self.kill()
+
+
+
+
 class Wall(Sprite):
     def __init__(self, game, x, y):
         self.groups = game.all_sprites, game.all_walls
@@ -288,28 +332,34 @@ class Wall(Sprite):
 
 
 
+
 class BreakableWall(Wall):
     def __init__(self, game, x, y):
         # Set up the normal wall properties first
         super().__init__(game, x, y)
 
-        # Track this block separately
+        # Track this block separately so the player can break it
         game.all_breakable.add(self)
 
-        self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png")) # finds the spritesheet
-        self.image = self.spritesheet.get_image(0,0, TILESIZE, TILESIZE)
-        self.image.set_colorkey(BLACK) # the background black
-        self.load_images() # loading images
+        self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
+        self.load_images()
+
+        # Use the breakable wall image
         self.image = self.wall_image.copy()
-        self.rect = self.image.get_rect() #draws rectangle for character
+        self.image.set_colorkey(BLACK)
+
+        # Create the rectangle and put it back at its map position
+        self.rect = self.image.get_rect()
+        self.rect.x = x * TILESIZE
+        self.rect.y = y * TILESIZE
 
     def load_images(self):
-        # Load the one wall image from the spritesheet
+        # Load the breakable wall sprite
         self.wall_image = self.spritesheet.get_image(
             TILESIZE * 14, 0, TILESIZE, TILESIZE
         )
         self.wall_image.set_colorkey(BLACK)
-        
+
 class Coin(Sprite):
     def __init__(self, game, x, y):
         self.groups = game.all_sprites, game.all_coins
@@ -510,3 +560,4 @@ class Exit(Sprite):
         self.animate()
         self.rect.x = self.pos.x
         self.rect.y = self.pos.y
+
