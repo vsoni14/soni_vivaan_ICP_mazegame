@@ -35,6 +35,7 @@ from settings import * #imports everything from settings.py
 from sprites import * #imports everything from sprites.py
 from utils import *
 import math
+from obstacles import *
 
 class Game: #initializing class Game
     def __init__(self):
@@ -53,11 +54,16 @@ class Game: #initializing class Game
         self.current_level = 1
 
         # List all the maps in the order they should load
+
+# Store all five levels in the order they should load
         self.level_files = [
             "level1.txt",
             "level2.txt",
-            "level3.txt"
+            "level3.txt",
+            "level4.txt",
+            "level5.txt"
         ]
+
 
         # Check whether the player has beaten every level
         self.game_finished = False
@@ -329,6 +335,8 @@ class Game: #initializing class Game
         self.load_data(self.level_files[self.current_level - 1])
         print(self.map.data)
         self.all_sprites = pg.sprite.Group()
+        # Keep track of every obstacle in the current level
+        self.all_obstacles = pg.sprite.Group()
         self.all_walls = pg.sprite.Group()
         self.all_mobs = pg.sprite.Group()
         self.all_coins = pg.sprite.Group()
@@ -351,18 +359,32 @@ class Game: #initializing class Game
                 if tile == "C":
                     Coin(self, col, row)
                 if tile == "E":
-                    self.exit_rect = pg.Rect(
-                        col * TILESIZE,
-                        row * TILESIZE,
-                        TILESIZE,
-                        TILESIZE
-                        )
-
+                    self.exit_rect = pg.Rect(col * TILESIZE,row * TILESIZE,TILESIZE,TILESIZE)
                 if tile == "B":
                     BreakableWall(self, col, row)  # Create a breakable block
 
                 elif tile == 'E':
                     Exit(self, col, row)
+
+                # Create the laser
+                if tile == "L":
+                    Laser(self, col, row)
+
+                # Create the tripwire
+                if tile == "T":
+                    Tripwire(self, col, row)
+
+                # Create the flashing mine
+                if tile == "N":
+                    Mine(self, col, row)
+
+                # Create the spikes
+                if tile == "S":
+                    Spike(self, col, row)
+
+                # Create the moving energy hazard
+                if tile == "H":
+                    MovingHazard(self, col, row)
             
         # Start the camera at the top-left of the map
         self.camera = pg.Vector2(0, 0)
@@ -440,18 +462,27 @@ class Game: #initializing class Game
 
 
         self.all_sprites.update() #updates the position of the block based on vx and vy
-        self.all_particles.update() # updates the particles and makes sure the particles are generated
 
-        # Check if the player has collided with a mob
-        if pg.sprite.spritecollideany(self.player, self.all_mobs):
 
-            print("Player hit a mob! Restarting level...")
+        # Check whether the player touches an active obstacle
+        for obstacle in self.all_obstacles:
+            if obstacle.active and self.player.rect.colliderect(obstacle.rect):
 
-            # Reload the current level
-            self.new()
+                print("Player hit an obstacle! Restarting level...")
 
-            # Stop this update so the old level isn't processed further
-            return
+                # Reload the current level
+                self.new()
+                return
+                # Check if the player has collided with a mob
+            if pg.sprite.spritecollideany(self.player, self.all_mobs):
+
+                print("Player hit a mob! Restarting level...")
+
+                # Reload the current level
+                self.new()
+
+                # Stop this update so the old level isn't processed further
+                return
 
         # Follow the player as they move around the larger map
         self.camera.x = self.player.rect.centerx - WIDTH // 2
@@ -538,8 +569,6 @@ class Game: #initializing class Game
 
         self.draw_progress_bar()
         self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, WHITE, WIDTH/2, HEIGHT/4)
-        self.draw_text(f"Coins:{self.player.coins}", 24, WHITE, WIDTH/2, HEIGHT/7)
-        self.draw_text(f"High Score:{self.high_score}", 24, WHITE, WIDTH/2, HEIGHT/12)
 
         # Show the final victory message after the last level
         if self.game_finished:
