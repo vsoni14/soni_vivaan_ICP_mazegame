@@ -37,10 +37,18 @@ class Spritesheet:
         self.spritesheet = pg.image.load(filename).convert()
 
     def get_image(self, x, y, width, height):
-        image = pg.Surface((width, height))
-        image.blit(self.spritesheet, (0, 0), (x,y , width, height))
-        new_image = pg.transform.scale(image, (width, height))
-        image = new_image
+        # Grab the full 64x64 sprite from the sheet
+        image = pg.Surface((width * 2, height * 2))
+        image.blit(
+            self.spritesheet,
+            (0, 0),
+            (x, y, width * 2, height * 2)
+        )
+
+        # Shrink it to the game's 32x32 tile size
+        image = pg.transform.scale(image, (width, height))
+        image.set_colorkey(BLACK)
+
         return image
 
 # class Cooldown:

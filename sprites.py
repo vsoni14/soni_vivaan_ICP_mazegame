@@ -46,7 +46,8 @@ class Player(Sprite): #creates class Player
         self.image = self.spritesheet.get_image(0,0, TILESIZE, TILESIZE)
         self.image.set_colorkey(BLACK)
         self.load_images()
-        self.image = pg.Surface((TILESIZE, TILESIZE)) #gets character pixel size from settings.py
+        # Display the first player animation frame
+        self.image = self.idle_frames[0]
         # self.image.fill(WHITE) #fills the character white
         self.rect = self.image.get_rect() #draws rectangle for character
         self.hit_rect = PLAYER_HIT_RECT
@@ -118,9 +119,9 @@ class Player(Sprite): #creates class Player
 
     def load_images(self):
         self.idle_frames = [self.spritesheet.get_image(0,0,TILESIZE, TILESIZE), # taling the frames starting at the top left
-                            self.spritesheet.get_image(0,0,TILESIZE, TILESIZE), # after 1 tilesize which is the length of the frame
+                            self.spritesheet.get_image(64,0,TILESIZE, TILESIZE), # after 1 tilesize which is the length of the frame
                             ]
-        self.run_frames = [self.spritesheet.get_image(64, 0, TILESIZE, TILESIZE),
+        self.run_frames = [self.spritesheet.get_image(0, 0, TILESIZE, TILESIZE),
                            self.spritesheet.get_image(64, 0, TILESIZE, TILESIZE)]
 
     
@@ -280,7 +281,7 @@ class Wall(Sprite):
     def load_images(self):
         # Load the one wall image from the spritesheet
         self.wall_image = self.spritesheet.get_image(
-            TILESIZE * 6, 0, TILESIZE, TILESIZE
+            TILESIZE * 12, 0, TILESIZE, TILESIZE
         )
         self.wall_image.set_colorkey(BLACK)
 
@@ -317,7 +318,8 @@ class Coin(Sprite):
         self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
         self.load_images()
         # self.image = pg.Surface((TILESIZE, TILESIZE))
-        self.image = self.spritesheet.get_image(0,0,TILESIZE, TILESIZE)
+        # Start with the first coin animation frame
+        self.image = self.idle_frames[0]
         # self.image.fill(RED)
         # pg.draw.circle(self.image, (YELLOW), (16, 16), 16)
         self.rect = self.image.get_rect()
@@ -333,9 +335,10 @@ class Coin(Sprite):
         print(self.rect.x)
         print(self.rect.y)
     def load_images(self):
-                self.idle_frames = [self.spritesheet.get_image(TILESIZE * 8,0,TILESIZE, TILESIZE),
-                                    self.spritesheet.get_image(TILESIZE * 10,0,TILESIZE, TILESIZE)
+                self.idle_frames = [self.spritesheet.get_image(256,0,TILESIZE, TILESIZE),
+                                    self.spritesheet.get_image(320,0,TILESIZE, TILESIZE)
                                     ]
+                
     def animate(self):
             # use the time element to get now
             now = pg.time.get_ticks()
@@ -362,7 +365,8 @@ class Mob(Sprite):
         self.image = self.spritesheet.get_image(0,0, TILESIZE, TILESIZE)
         self.image.set_colorkey(BLACK) # the background black
         self.load_images() # loading images
-        self.image = pg.Surface((TILESIZE, TILESIZE)) #gets character pixel size from settings.py
+        # Display the first mob frame instead of a blank square
+        self.image = self.idle_frames[0]
         self.rect = self.image.get_rect() #draws rectangle for character
         self.speed = 1
         self.vx, self.vy = 500,0
@@ -463,21 +467,13 @@ class Exit(Sprite):
         self.game = game
 
         # Load the spritesheet
-        self.spritesheet = Spritesheet(
-            path.join(self.game.img_dir, "sprite_sheet.png")
-        )
-
+        self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
         # Load the exit animation frames
         self.load_images()
-
         # Get the first image from the spritesheet
-        self.image = self.spritesheet.get_image(
-            0, 0, TILESIZE, TILESIZE
-        )
-
+        self.image = self.spritesheet.get_image(0, 0, TILESIZE, TILESIZE)
         self.rect = self.image.get_rect()
         self.image.set_colorkey(BLACK)
-
         # Set the exit's position using the map coordinates
         self.pos = vec(x * TILESIZE, y * TILESIZE)
         self.rect.x = self.pos.x
